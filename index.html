@@ -497,9 +497,10 @@ function openNotebook(id){
   buildPages();
   viewer.scrollTop=0;viewer.scrollLeft=Math.max(0,(stage.offsetWidth-viewer.clientWidth)/2);
   setTool(cfg.tool);updateUndo();updatePager();
+  setTimeout(retryPending,1200);
 }
 async function closeNotebook(){
-  flushMagicAsInk();hideCands();S.magicLast=null;
+  flushMagicAsInk();hideCands();S.line=null;
   await flushSave();
   io.disconnect();pagesEl.innerHTML='';S.pageEls=[];S.visible.clear();S.nb=null;
   $('#editor').classList.add('hidden');$('#library').classList.remove('hidden');renderLibrary();
@@ -520,7 +521,7 @@ const io=new IntersectionObserver(ents=>{
     if(e.isIntersecting){S.visible.add(i);ensureCanvas(i);}else{S.visible.delete(i);dropCanvas(i);}}
 },{root:viewer,rootMargin:'700px 0px'});
 function buildPages(){
-  if(S.magic)flushMagicAsInk();S.magicLast=null;
+  if(S.magic)flushMagicAsInk();S.line=null;
   io.disconnect();S.visible.clear();pagesEl.innerHTML='';S.pageEls=[];clearSelection();
   S.nb.pages.forEach((pg,i)=>{
     if(!pg.images)pg.images=[];
@@ -559,6 +560,7 @@ function renderInk(i){
   const st=S.nb.pages[i].strokes;
   for(const s of st)if(s.t==='hl')drawHl(ctx,s);
   for(const s of st)if(s.t==='pen')drawPen(ctx,s,1);
+  for(const g of S.nb.pages[i].pending||[])for(const x of g.strokes)drawPen(ctx,x.s,1);
 }
 let rerT;
 function setZoom(nz,cx,cy){
@@ -626,9 +628,9 @@ function clearLive(){const ctx=live.getContext('2d');ctx.setTransform(1,0,0,1,0,
 
 /* Las imágenes se guardan en el historial sin su contenido (solo id y posición) para que deshacer sea rápido */
 const srcCache={};
-const snap=i=>{const pg=S.nb.pages[i];return JSON.stringify({s:pg.strokes,t:pg.texts,m:(pg.images||[]).map(m=>{srcCache[m.id]=m.src;return {id:m.id,x:m.x,y:m.y,w:m.w,h:m.h};})});};
+const snap=i=>{const pg=S.nb.pages[i];return JSON.stringify({s:pg.strokes,t:pg.texts,p:pg.pending||[],m:(pg.images||[]).map(m=>{srcCache[m.id]=m.src;return {id:m.id,x:m.x,y:m.y,w:m.w,h:m.h};})});};
 function pushHist(i,before){S.undo.push({i,s:before});if(S.undo.length>150)S.undo.shift();S.redo=[];updateUndo();}
-function restore(i,str){const o=JSON.parse(str);const pg=S.nb.pages[i];pg.strokes=o.s;pg.texts=o.t;pg.images=(o.m||[]).map(m=>Object.assign(m,{src:srcCache[m.id]}));clearSelection();S.tsel=null;renderInk(i);renderImages(i);renderTexts(i);save();}
+function restore(i,str){const o=JSON.parse(str);const pg=S.nb.pages[i];pg.strokes=o.s;pg.texts=o.t;pg.pending=o.p||[];S.line=null;hideCands();pg.images=(o.m||[]).map(m=>Object.assign(m,{src:srcCache[m.id]}));clearSelection();S.tsel=null;renderInk(i);renderImages(i);renderTexts(i);save();}
 function renderImages(i){
   const el=S.pageEls[i];if(!el)return;const il=el.querySelector('.imgs');const pg=S.nb.pages[i];
   il.innerHTML=(pg.bg?`<img class="pdfbg" loading="lazy" decoding="async" alt="">`:'')+(pg.images||[]).map(m=>`<img class="pimg" data-id="${m.id}" decoding="async" alt="" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">`).join('');
@@ -650,18 +652,20 @@ function pressure(e,a){
 pagesEl.addEventListener('pointerdown',e=>{
   const el=e.target.closest('.page');if(!el||e.target.closest('.selbox')||e.target.closest('.cands'))return;
   if(e.pointerType==='pen'&&!penSeen){penSeen=true;localStorage.setItem('trazo.pen','1');if(cfg.finger==='auto')toast('Apple Pencil detectado: ahora el dedo sirve para desplazarte');}
+  if(e.pointerType==='pen'){S.penUntil=performance.now()+900;if(S.active&&!S.active.pen)cancelActive();}
   if(e.button>0||S.active)return;
   const i=+el.dataset.i;
   if(cfg.tool==='text'){if(e.target.closest('.tbox'))return;S.textTap={id:e.pointerId,i,el,x:e.clientX,y:e.clientY};return;}
   if(e.pointerType==='touch'&&!fingerDraws())return;
   const rect=el.getBoundingClientRect();
-  const a={id:e.pointerId,i,el,tool:cfg.tool,rect,k:PW/rect.width,pts:[],before:snap(i),drawn:1};
+  const a={id:e.pointerId,i,el,tool:cfg.tool,rect,k:PW/rect.width,pts:[],before:snap(i),drawn:1,pen:e.pointerType==='pen'};
   el.setPointerCapture(e.pointerId);
   S.active=a;
   const p=pagePt(e,a);
   if(a.tool==='magic'){
-    if(S.magic&&S.magic.i!==i)recognizeMagic();
     clearTimeout(S.magicT);hideCands();
+    if(S.magic){const gb=inkBounds(S.magic.strokes),hh=Math.max(24,gb.y1-gb.y0);
+      if(S.magic.i!==i||p[1]>gb.y1+hh*.9||p[1]<gb.y0-hh*1.2||p[0]<gb.x0-hh*6||p[0]>gb.x1+hh*6||(p[0]<gb.x1-hh*2.5&&p[1]>gb.y0+hh*.85))recognizeMagic();}
     a.ctx=attachLive(el,!!S.magic);
     if(!S.magic)S.magic={i,el,strokes:[],t0:performance.now()};
     a.s={t:'pen',c:cfg.tx.color,s:2.2,st:'ball',p:a.pts};a.ts=[Math.round(performance.now()-S.magic.t0)];
@@ -676,6 +680,7 @@ pagesEl.addEventListener('pointerdown',e=>{
 });
 pagesEl.addEventListener('pointermove',e=>{
   const a=S.active;if(!a||e.pointerId!==a.id)return;
+  if(a.pen)S.penUntil=performance.now()+900;
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   if(a.tool==='pen'||a.tool==='hl'||a.tool==='magic'){
     if(a.snapped)return;
@@ -694,12 +699,12 @@ function endPointer(e,cancel){
   const tt=S.textTap;
   if(tt&&tt.id===e.pointerId){S.textTap=null;if(!cancel&&Math.hypot(e.clientX-tt.x,e.clientY-tt.y)<12){const r=tt.el.getBoundingClientRect();createText(tt.i,(e.clientX-r.left)*PW/r.width,(e.clientY-r.top)*PW/r.width);}return;}
   const a=S.active;if(!a||e.pointerId!==a.id)return;
-  S.active=null;clearTimeout(a.timer);
+  S.active=null;clearTimeout(a.timer);if(a.pen)S.penUntil=performance.now()+900;
   const pg=S.nb.pages[a.i];
   if(a.tool==='magic'){
     if(!S.magic||S.magic.i!==a.i)return;
     if(!(cancel&&a.pts.length<3))S.magic.strokes.push({s:a.s,ts:a.ts});
-    clearTimeout(S.magicT);S.magicT=setTimeout(recognizeMagic,620);return;
+    clearTimeout(S.magicT);S.magicT=setTimeout(recognizeMagic,MDELAY[cfg.mspeed]||MDELAY.normal);return;
   }
   if(a.tool==='pen'||a.tool==='hl'){
     clearLive();
@@ -711,7 +716,7 @@ function endPointer(e,cancel){
   else if(a.tool==='lasso'){clearLive();if(!cancel)lassoSelect(a);}
 }
 function cancelActive(){const a=S.active;if(!a)return;S.active=null;clearTimeout(a.timer);const ctx=clearLive();
-  if(a.tool==='magic'&&S.magic){for(const st of S.magic.strokes)drawPen(ctx,st.s,1);if(S.magic.strokes.length){clearTimeout(S.magicT);S.magicT=setTimeout(recognizeMagic,620);}else S.magic=null;}
+  if(a.tool==='magic'&&S.magic){for(const st of S.magic.strokes)drawPen(ctx,st.s,1);if(S.magic.strokes.length){clearTimeout(S.magicT);S.magicT=setTimeout(recognizeMagic,MDELAY[cfg.mspeed]||MDELAY.normal);}else S.magic=null;}
   if(a.tool==='eraser'&&a.changed){restore(a.i,a.before);}}
 function drawLive(a){
   if(a.tool==='pen'||a.tool==='magic'){drawPen(a.ctx,a.s,a.drawn);a.drawn=Math.max(1,a.pts.length-1);}
@@ -759,6 +764,8 @@ function eraseAt(a,p){
     if(P.length===1)return Math.hypot(P[0][0]-p[0],P[0][1]-p[1])>w;
     for(let k=1;k<P.length;k++)if(segDist(p[0],p[1],P[k-1],P[k])<w)return false;return true;});
   if(keep.length!==pg.strokes.length){pg.strokes=keep;a.changed=true;renderInk(a.i);}
+  if(pg.pending&&pg.pending.length){const kp=pg.pending.filter(g=>!g.strokes.some(x=>x.s.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<r+3)));
+    if(kp.length!==pg.pending.length){pg.pending=kp;a.changed=true;renderInk(a.i);}}
   const tk=pg.texts.filter(t=>{const el=findTbox(a.i,t.id);if(el&&el.classList.contains('on'))return true;
     const w=t.magic?Math.min(t.w,textW(t)+12):t.w,h=el?el.offsetHeight:t.size*1.3;
     return Math.hypot(p[0]-clamp(p[0],t.x,t.x+w),p[1]-clamp(p[1],t.y,t.y+h))>r;});
@@ -772,88 +779,194 @@ function drawLasso(a){
 }
 
 /* ================= Pluma mágica: letra a mano → texto bonito ================= */
+/* Los trazos se agrupan por "línea". Cada vez que paras, se vuelve a reconocer la línea entera
+   (no solo el último trozo), así el reconocedor tiene contexto y acierta mucho más.
+   Sin conexión, lo escrito se guarda como "pendiente" y se convierte solo al volver internet. */
 const HW_URL='https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8';
+const MDELAY={fast:420,normal:700,slow:1150};
 const mctx=document.createElement('canvas').getContext('2d');
 function textW(t){mctx.font=`${t.size}px ${fontCss(t.font)}`;return Math.max(0,...String(t.text).split('\n').map(l=>mctx.measureText(l).width));}
+function baselineOffset(font,size){mctx.font=`${size}px ${fontCss(font)}`;const m=mctx.measureText('Hgáy');const a=m.fontBoundingBoxAscent||size*.92,d=m.fontBoundingBoxDescent||size*.28;return 2+(size*1.3-(a+d))/2+a;}
 function inkBounds(strokes){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const st of strokes)for(const p of st.s.p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}return {x0,y0,x1,y1};}
-async function recognize(strokes){
+const unionB=(a,b)=>a?{x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)}:b;
+async function hwRequest(strokes,pre,lang){
   const ink=strokes.map(st=>[st.s.p.map(p=>Math.round(p[0])),st.s.p.map(p=>Math.round(p[1])),st.ts]);
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),7000);
   try{
     const r=await fetch(HW_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
-      body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:PW,writing_area_height:PH},ink,language:cfg.lang||'es'}]})});
+      body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:PW,writing_area_height:PH},pre_context:pre||'',max_num_results:8,max_completions:0,ink,language:lang||cfg.lang||'es'}]})});
     const d=await r.json();
     if(d[0]!=='SUCCESS')return [];
-    return [...new Set((d[1][0][1]||[]).map(s=>s.trim()).filter(Boolean))];
+    return [...new Set((d[1][0][1]||[]).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean))];
   }finally{clearTimeout(to);}
 }
-function commitInk(i,strokes){const before=snap(i);S.nb.pages[i].strokes.push(...strokes.map(x=>x.s));pushHist(i,before);renderInk(i);save();}
+/* devuelve null si no hay conexión, [] si no entiende la letra */
+async function recognize(strokes,pre,lang){
+  if(navigator.onLine===false)return null;
+  try{return await hwRequest(strokes,pre,lang);}
+  catch(e){await new Promise(r=>setTimeout(r,350));try{return await hwRequest(strokes,pre,lang);}catch(e2){return null;}}
+}
+function commitInk(i,strokes){if(!strokes.length)return;const before=snap(i);S.nb.pages[i].strokes.push(...strokes.map(x=>x.s));pushHist(i,before);renderInk(i);save();}
+function flushMagicAsInk(){clearTimeout(S.magicT);const g=S.magic;S.magic=null;if(g&&g.strokes.length&&S.nb)addPending(g.i,g.strokes,true);clearLive();}
+
+/* ---- Pendientes (sin conexión) ---- */
+function addPending(i,strokes,quiet){
+  if(!strokes.length)return;const pg=S.nb.pages[i],before=snap(i);
+  (pg.pending=pg.pending||[]).push({strokes:strokes.map(x=>({s:x.s,ts:x.ts})),font:cfg.tx.font,color:cfg.tx.color,lang:cfg.lang||'es'});
+  pushHist(i,before);renderInk(i);save();
+  if(!quiet)toast('Sin conexión: lo convertiré en cuanto vuelva internet');
+  clearTimeout(S.pendT);S.pendT=setTimeout(retryPending,20000);
+}
+async function retryPending(){
+  clearTimeout(S.pendT);
+  if(!S.nb||S.retrying||navigator.onLine===false)return;
+  const nb=S.nb;S.retrying=true;let left=0,done=0;
+  try{
+    for(let i=0;i<nb.pages.length;i++){
+      const pg=nb.pages[i];
+      while(pg.pending&&pg.pending.length){
+        if(S.nb!==nb)return;
+        const g=pg.pending[0];const cands=await recognize(g.strokes,'',g.lang);
+        if(cands===null){left+=pg.pending.length;break;}
+        if(S.nb!==nb)return;
+        pg.pending.shift();
+        if(!cands.length){pg.strokes.push(...g.strokes.map(x=>x.s));}
+        else{const L={i,t:null,strokes:g.strokes,base:'',bounds:inkBounds(g.strokes),pends:[],unapplied:[],req:0};await applyLine(L,cands[0],g);done++;}
+        renderInk(i);save();
+      }
+    }
+  }finally{S.retrying=false;}
+  if(done)toast(done===1?'Texto pendiente convertido':`${done} textos pendientes convertidos`);
+  if(left){S.pendT=setTimeout(retryPending,20000);}
+}
+addEventListener('online',()=>setTimeout(retryPending,800));
+
+/* ---- Tachar (zigzag) encima de palabras o trazos para borrarlos ---- */
+function isScratch(st){
+  const P=st.s.p;if(P.length<10)return false;const b=inkBounds([st]),w=b.x1-b.x0,h=b.y1-b.y0;if(w<16)return false;
+  let rev=0,dir=0,lx=P[0][0],len=0;
+  for(let k=1;k<P.length;k++)len+=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);
+  for(const p of P){const dx=p[0]-lx;if(Math.abs(dx)<5)continue;const d=Math.sign(dx);if(dir&&d!==dir)rev++;dir=d;lx=p[0];}
+  return rev>=4&&len>w*2.8&&h<w*1.3;
+}
+function scratchDelete(i,b){
+  const pg=S.nb.pages[i],before=snap(i);let hit=false;
+  for(const t of [...pg.texts]){
+    const lh=t.size*1.3,lines=t.text.split('\n');mctx.font=`${t.size}px ${fontCss(t.font)}`;
+    lines.forEach((ln,li)=>{
+      const top=t.y+2+li*lh,bot=top+lh;if(b.y1<top+lh*.2||b.y0>bot-lh*.2)return;
+      let x=t.x+6;const keep=[];
+      for(const part of ln.split(/(\s+)/)){const w=mctx.measureText(part).width,c=x+w/2;
+        if(part.trim()&&c>=b.x0-4&&c<=b.x1+4)hit=true;else keep.push(part);x+=w;}
+      lines[li]=keep.join('').replace(/\s+/g,' ').trim();
+    });
+    t.text=lines.join('\n').replace(/^\n+|\n+$/g,'');
+    if(!t.text.trim())pg.texts=pg.texts.filter(x=>x!==t);
+  }
+  const inside=s=>{let n=0;for(const p of s.p)if(p[0]>=b.x0-3&&p[0]<=b.x1+3&&p[1]>=b.y0-3&&p[1]<=b.y1+3)n++;return n/s.p.length>=.6;};
+  const ks=pg.strokes.filter(s=>!inside(s));
+  if(ks.length!==pg.strokes.length){pg.strokes=ks;hit=true;}
+  if(pg.pending){const kp=pg.pending.filter(g=>!g.strokes.some(x=>inside(x.s)));if(kp.length!==pg.pending.length){pg.pending=kp;hit=true;}}
+  if(hit){pushHist(i,before);renderInk(i);renderTexts(i);save();}
+  return hit;
+}
+
+/* ---- ¿A qué línea pertenece lo que acabas de escribir? ---- */
+function lineGeom(L){
+  if(L.t){const t=L.t,lh=t.size*1.3,lines=t.text.split('\n');mctx.font=`${t.size}px ${fontCss(t.font)}`;
+    return {lh,cy:t.y+2+lh*(lines.length-1)+lh/2,x0:t.x,x1:Math.max(t.x+6+mctx.measureText(lines[lines.length-1]).width,L.bounds?L.bounds.x1:0)};}
+  const b=L.bounds;return {lh:Math.max(28,(b.y1-b.y0)*1.1),cy:(b.y0+b.y1)/2,x0:b.x0,x1:b.x1};
+}
+function findLine(i,b){
+  const pg=S.nb.pages[i],cy=(b.y0+b.y1)/2;let L=S.line;
+  if(L&&(L.i!==i||(L.t&&!pg.texts.includes(L.t))||(L.t&&L.t.font!==cfg.tx.font)))L=S.line=null;
+  if(L&&(L.t||L.bounds)){
+    const G=lineGeom(L);
+    if(Math.abs(cy-G.cy)<G.lh*.62&&b.x0>G.x0-G.lh&&b.x0<G.x1+G.lh*4)return L;
+    if(L.t&&cy-G.cy>=G.lh*.62&&cy-G.cy<G.lh*2.3&&Math.abs(b.x0-G.x0)<G.lh*4){
+      L.base=L.t.text+'\n';L.strokes=[];L.bounds=null;L.unapplied=[];return L;}
+  }
+  /* sin sesión: ¿estás continuando un texto que ya existía en esa misma línea? */
+  for(const t of pg.texts){
+    if(t.font!==cfg.tx.font)continue;
+    const G=lineGeom({t});
+    if(Math.abs(cy-G.cy)<G.lh*.62&&b.x0>G.x1-G.lh*.3&&b.x0<G.x1+G.lh*3)
+      return S.line={i,t,strokes:[],base:t.text+(b.x0-G.x1<t.size*.12?'':' '),bounds:null,pends:[],unapplied:[],req:0};
+  }
+  return S.line={i,t:null,strokes:[],base:'',bounds:null,pends:[],unapplied:[],req:0};
+}
+
 async function recognizeMagic(){
   clearTimeout(S.magicT);const g=S.magic;S.magic=null;if(!g||!g.strokes.length)return;
   if(S.active&&S.active.tool==='magic')S.active=null;
-  /* la tinta se queda "respirando" en su sitio mientras llega el resultado */
+  /* la tinta se queda "respirando" en su sitio hasta que llega el texto */
   const pend=document.createElement('canvas');pend.className='pend wait';pend.width=live.width;pend.height=live.height;
   pend.getContext('2d').drawImage(live,0,0);g.el.insertBefore(pend,g.el.querySelector('.texts'));clearLive();
-  let cands=null;
-  try{cands=await recognize(g.strokes);}catch(e){cands=null;}
-  if(!S.nb||S.pageEls[g.i]!==g.el){pend.remove();return;}
-  if(!cands||!cands.length){commitInk(g.i,g.strokes);pend.remove();toast(cands?'No he entendido esa letra: se queda como trazo':'Sin conexión: se queda como trazo');return;}
-  await placeMagicText(g,cands);
-  pend.classList.remove('wait');pend.classList.add('out');setTimeout(()=>pend.remove(),300);
+  const i=g.i,b=inkBounds(g.strokes);
+  if(g.strokes.length===1&&isScratch(g.strokes[0])&&scratchDelete(i,b)){pend.remove();S.line=null;hideCands();return;}
+  const L=findLine(i,b);
+  L.strokes.push(...g.strokes);L.unapplied.push(...g.strokes);L.bounds=unionB(L.bounds,b);L.pends.push(pend);
+  const my=++L.req;
+  const cands=await recognize(L.strokes,L.base.slice(-40));
+  if(!S.nb||S.pageEls[i]!==g.el){L.pends.forEach(p=>p.remove());return;}
+  if(L.req!==my)return; /* llegó tarde: hay una petición más nueva que ya incluye estos trazos */
+  if(!cands||!cands.length){
+    const u=L.unapplied;L.strokes=L.strokes.filter(s=>!u.includes(s));L.unapplied=[];L.pends.forEach(p=>p.remove());L.pends=[];
+    if(!L.strokes.length&&!L.t)S.line=null;
+    if(cands===null)addPending(i,u);else{commitInk(i,u);toast('No he entendido esa letra: se queda como trazo');}
+    return;
+  }
+  await applyLine(L,cands[0]);
+  L.cands=cands;L.unapplied=[];
+  const ps=L.pends;L.pends=[];ps.forEach(p=>{p.classList.remove('wait');p.classList.add('out');setTimeout(()=>p.remove(),300);});
+  if(S.line===L)showCands(L);
 }
-function flushMagicAsInk(){clearTimeout(S.magicT);const g=S.magic;S.magic=null;if(g&&g.strokes.length&&S.nb)commitInk(g.i,g.strokes);clearLive();}
-async function placeMagicText(g,cands){
-  const i=g.i,pg=S.nb.pages[i],before=snap(i),b=inkBounds(g.strokes);
-  const text=cands[0],h=Math.max(8,b.y1-b.y0),cy=(b.y0+b.y1)/2;
-  const asc=/[A-ZÁÉÍÓÚÑÜbdfhklt0-9¿¡?!ÁÉÍÓÚáéíóú]/.test(text),desc=/[gjpqyç,;]/.test(text);
-  let size=clamp(Math.round(h*(asc&&desc?.78:asc||desc?1:1.55)),16,110);
-  try{await document.fonts.load(`${size}px '${cfg.tx.font}'`);}catch(e){}
-  const L=S.magicLast;let t=null,sep='';
-  if(L&&L.i===i&&pg.texts.includes(L.t)&&Date.now()-L.at<180000&&L.t.font===cfg.tx.font){
-    const lt=L.t,lh=lt.size*1.3,lines=lt.text.split('\n').length;
-    const lastC=lt.y+2+lh*(lines-1)+lh/2,endX=lt.x+6+(()=>{mctx.font=`${lt.size}px ${fontCss(lt.font)}`;return mctx.measureText(lt.text.split('\n').pop()).width;})();
-    if(Math.abs(cy-lastC)<lh*.6&&b.x0>lt.x-lt.size&&b.x0-endX<lt.size*3.5){t=lt;sep=b.x0-endX<lt.size*.12?'':' ';}
-    else if(cy-lastC>=lh*.6&&cy-lastC<lh*2.2&&Math.abs(b.x0-lt.x)<lt.size*4){t=lt;sep='\n';}
-  }
-  let start;
-  if(t){start=t.text.length;t.text+=sep+text;t.color=t.color||cfg.tx.color;}
-  else{
-    t={id:uid(),x:clamp(b.x0-6,0,PW-60),y:clamp(cy-size*.65-2,0,PH-size),w:0,text,font:cfg.tx.font,size,color:cfg.tx.color,magic:true};
-    start=0;sep='';pg.texts.push(t);
-  }
-  t.w=Math.min(PW-t.x-8,Math.max(t.w||0,textW(t)+24));
+async function applyLine(L,text,opt){
+  const i=L.i,pg=S.nb.pages[i],before=snap(i);let created=false;
+  const font=(opt&&opt.font)||cfg.tx.font,color=(opt&&opt.color)||cfg.tx.color;
+  if(!L.t||!pg.texts.includes(L.t)){
+    const b=L.bounds,h=Math.max(8,b.y1-b.y0);
+    const asc=/[A-ZÁÉÍÓÚÑÜbdfhklt0-9¿¡?!áéíóú]/.test(text),desc=/[gjpqyç]/.test(text);
+    const ruled=(pg.paper==='lined'||pg.paper==='cornell')&&h<75;
+    const size=ruled?26:clamp(Math.round(h*(asc&&desc?.8:asc||desc?1.02:1.6)),14,120);
+    try{await document.fonts.load(`${size}px '${font}'`);}catch(e){}
+    let base=desc?b.y0+h*.74:b.y1;
+    if(ruled)base=33.5+Math.round((base-33.5)/34)*34-4;
+    const t={id:uid(),x:clamp(b.x0-6,0,PW-60),y:0,w:0,text:L.base+text,font,size,color,magic:true};
+    t.y=clamp(base-baselineOffset(font,size),0,PH-size*1.3);
+    pg.texts.push(t);L.t=t;created=true;
+  }else L.t.text=L.base+text;
+  const t=L.t;t.w=Math.min(PW-t.x-8,Math.max(60,textW(t)+24));
   pushHist(i,before);save();
   let el=findTbox(i,t.id);
   if(el){el.querySelector('.tcontent').innerText=t.text;placeTbox(el,t);}
-  else{el=makeTbox(i,t);S.pageEls[i].querySelector('.texts').appendChild(el);}
-  el.classList.remove('new');void el.offsetWidth;el.classList.add('new');
-  S.magicLast={i,t,at:Date.now(),start,sep,strokes:g.strokes};
-  showCands(i,t,cands);
+  else{el=makeTbox(i,t);const tl=S.pageEls[i]&&S.pageEls[i].querySelector('.texts');if(tl)tl.appendChild(el);}
+  if(created){el.classList.remove('new');void el.offsetWidth;el.classList.add('new');}
 }
 let candT=null;
 function hideCands(){clearTimeout(candT);document.querySelectorAll('.cands').forEach(c=>c.remove());}
-function showCands(i,t,cands){
-  hideCands();const L=S.magicLast;const el=findTbox(i,t.id);if(!el)return;
+function showCands(L){
+  hideCands();const t=L.t,i=L.i;const el=t&&findTbox(i,t.id);if(!el||!L.cands)return;
   const c=document.createElement('div');c.className='cands glass';
-  c.innerHTML=cands.slice(0,5).map((s,k)=>`<button class="${k?'':'on'}" data-c="${esc(s)}" style="font-family:${esc(fontCss(t.font))}">${esc(s)}</button>`).join('')+
-    `<span class="sep"></span><button class="asink" data-ink="1" title="Dejarlo como lo escribí">${ic('pen')}Trazo</button>`;
-  c.style.left=t.x+'px';c.style.top=(t.y+el.offsetHeight+6)+'px';
-  S.pageEls[i].querySelector('.texts').appendChild(c);
-  if(t.y+el.offsetHeight+50>PH)c.style.top=(t.y-46)+'px';
+  const cur=t.text.slice(L.base.length);
+  c.innerHTML=L.cands.slice(0,5).map(s=>`<button class="${s===cur?'on':''}" data-c="${esc(s)}" style="font-family:${esc(fontCss(t.font))}">${esc(s)}</button>`).join('')+
+    `<span class="sep"></span><button class="asink" data-ink="1" title="Dejar esta línea como la escribí">${ic('pen')}Trazo</button>`;
+  const place=()=>{const e=findTbox(i,t.id);const hgt=e?e.offsetHeight:t.size*1.3;c.style.left=t.x+'px';c.style.top=(t.y+hgt+50>PH?t.y-46:t.y+hgt+6)+'px';};
+  place();S.pageEls[i].querySelector('.texts').appendChild(c);
   c.addEventListener('pointerdown',e=>e.stopPropagation());
   c.addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b||S.magicLast!==L)return;
+    const b=e.target.closest('button');if(!b||S.line!==L)return;
     const pg=S.nb.pages[i],before=snap(i);
-    t.text=t.text.slice(0,L.start)+(b.dataset.ink?'':L.sep+b.dataset.c);
     if(b.dataset.ink){
-      pg.strokes.push(...L.strokes.map(x=>x.s));renderInk(i);
-      if(!t.text.trim())pg.texts=pg.texts.filter(x=>x!==t);
-      S.magicLast=null;hideCands();
-    }else{c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));t.w=Math.min(PW-t.x-8,Math.max(60,textW(t)+24));}
+      t.text=L.base.replace(/\n$/,'');if(!t.text.trim())pg.texts=pg.texts.filter(x=>x!==t);
+      pg.strokes.push(...L.strokes.map(x=>x.s));renderInk(i);renderTexts(i);pushHist(i,before);save();S.line=null;hideCands();return;
+    }
+    t.text=L.base+b.dataset.c;t.w=Math.min(PW-t.x-8,Math.max(60,textW(t)+24));
     renderTexts(i);pushHist(i,before);save();
-    if(!b.dataset.ink){const nc=findTbox(i,t.id);if(nc)S.pageEls[i].querySelector('.texts').appendChild(c);}
+    c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));place();S.pageEls[i].querySelector('.texts').appendChild(c);
+    clearTimeout(candT);candT=setTimeout(hideCands,6000);
   });
-  candT=setTimeout(hideCands,7000);
+  candT=setTimeout(hideCands,6000);
 }
 
 /* ================= Lazo / selección ================= */
@@ -935,6 +1048,7 @@ function selAction(e){
 function findTbox(i,id){return S.pageEls[i]&&S.pageEls[i].querySelector(`.tbox[data-id="${id}"]`);}
 function placeTbox(b,t){Object.assign(b.style,{left:t.x+'px',top:t.y+'px',width:t.w+'px',fontFamily:fontCss(t.font),fontSize:t.size+'px',color:t.color});}
 const plainOK=(()=>{const d=document.createElement('div');d.contentEditable='plaintext-only';return d.contentEditable==='plaintext-only';})();
+const EDITM=plainOK?'plaintext-only':'true';
 function renderTexts(i){
   const el=S.pageEls[i];if(!el)return;const tl=el.querySelector('.texts');tl.innerHTML='';
   const pg=S.nb.pages[i];
@@ -943,7 +1057,7 @@ function renderTexts(i){
 function makeTbox(i,t){
   const b=document.createElement('div');b.className='tbox';b.dataset.id=t.id;placeTbox(b,t);
   b.innerHTML='<div class="tgrip" title="Mover"></div><div class="tcontent"></div><div class="tresize" title="Ancho"></div>';
-  const c=b.querySelector('.tcontent');c.contentEditable=plainOK?'plaintext-only':'true';c.spellcheck=false;c.innerText=t.text;
+  const c=b.querySelector('.tcontent');c.contentEditable=cfg.tool==='text'?EDITM:'false';c.spellcheck=false;c.innerText=t.text;
   c.addEventListener('focus',()=>{
     document.querySelectorAll('.tbox.on').forEach(x=>x!==b&&x.classList.remove('on'));
     b.classList.add('on');
@@ -1008,6 +1122,7 @@ function setTool(t){
   if(t!==cfg.tool){clearSelection();hideCands();if(S.magic)recognizeMagic();}
   if(t!=='text'){S.tsel=null;if(document.activeElement&&document.activeElement.isContentEditable)document.activeElement.blur();document.querySelectorAll('.tbox.on').forEach(x=>x.classList.remove('on'));}
   cfg.tool=t;saveCfg();
+  document.querySelectorAll('.tcontent').forEach(c=>c.contentEditable=t==='text'?EDITM:'false');
   document.body.className=document.body.className.replace(/\bt-\w+/g,'').trim()+' t-'+t;
   document.querySelectorAll('.tool').forEach(b=>{
     const tt=b.dataset.tool;b.classList.toggle('on',tt===t);
@@ -1023,7 +1138,7 @@ const sizes=(cur,dots)=>dots.map((d,k)=>`<button class="sz ${k===cur?'on':''}" d
 function renderSub(){
   const t=cfg.tool,sep='<span class="sep"></span>';let h='';
   if(t==='pen')h=`<div class="seg"><button class="${cfg.pen.style==='fountain'?'on':''}" data-act="pstyle" data-v="fountain">Pluma</button><button class="${cfg.pen.style==='ball'?'on':''}" data-act="pstyle" data-v="ball">Bolígrafo</button></div>${sep}${swatches(PEN_COLORS,cfg.pen.color)}${sep}${sizes(cfg.pen.size,[4,7,11])}${sep}<button class="chip ${cfg.snap?'on':''}" data-act="snap" title="Mantén el lápiz quieto al terminar para enderezar">${ic('wand')}Formas</button>`;
-  if(t==='magic')h=`<button class="chip font" data-act="font" style="font-family:${esc(fontCss(cfg.tx.font))}">${esc(cfg.tx.font)}</button>${sep}${swatches(TX_COLORS,cfg.tx.color)}${sep}<div class="seg">${[['es','ES'],['en','EN'],['fr','FR'],['de','DE']].map(([k,n])=>`<button class="${(cfg.lang||'es')===k?'on':''}" data-act="lang" data-v="${k}">${n}</button>`).join('')}</div>${sep}<span class="hint">Escribe donde quieras y para un momento</span>`;
+  if(t==='magic')h=`<button class="chip font" data-act="font" style="font-family:${esc(fontCss(cfg.tx.font))}">${esc(cfg.tx.font)}</button>${sep}${swatches(TX_COLORS,cfg.tx.color)}${sep}<div class="seg">${[['es','ES'],['en','EN'],['fr','FR'],['de','DE']].map(([k,n])=>`<button class="${(cfg.lang||'es')===k?'on':''}" data-act="lang" data-v="${k}">${n}</button>`).join('')}</div>${sep}<div class="seg">${[['fast','Rápida'],['normal','Normal'],['slow','Lenta']].map(([k,n])=>`<button class="${(cfg.mspeed||'normal')===k?'on':''}" data-act="mspeed" data-v="${k}">${n}</button>`).join('')}</div>${sep}<span class="hint">Tacha para borrar</span>`;
   if(t==='hl')h=`${swatches(HL_COLORS,cfg.hl.color)}${sep}${sizes(cfg.hl.size,[7,11,16])}${sep}<button class="chip ${cfg.snap?'on':''}" data-act="snap">${ic('wand')}Recto</button>`;
   if(t==='eraser')h=`${sizes(cfg.er.size,[6,10,16])}${sep}<span class="hint">Borra trazos completos</span>`;
   if(t==='lasso')h=`<span class="hint">Rodea trazos, textos o imágenes para moverlos, cambiar su tamaño o color, duplicarlos o borrarlos</span>`;
@@ -1037,6 +1152,7 @@ sub.addEventListener('click',e=>{
   const act=b.dataset.act,v=b.dataset.v,t=cfg.tool;
   if(act==='color'){if(t==='text')return setTextStyle({color:v});if(t==='magic')cfg.tx.color=v;else (t==='pen'?cfg.pen:cfg.hl).color=v;}
   if(act==='lang')cfg.lang=v;
+  if(act==='mspeed')cfg.mspeed=v;
   if(act==='size')(t==='pen'?cfg.pen:t==='hl'?cfg.hl:cfg.er).size=+v;
   if(act==='pstyle')cfg.pen.style=v;
   if(act==='snap'){cfg.snap=!cfg.snap;toast(cfg.snap?'Formas perfectas activadas':'Formas perfectas desactivadas');}
@@ -1171,6 +1287,7 @@ async function composite(pg,sc){
   for(const m of pg.images||[]){try{x.drawImage(await loadImg(m.src),m.x,m.y,m.w,m.h);}catch(e){}}
   for(const s of pg.strokes)if(s.t==='hl')drawHl(x,s);
   for(const s of pg.strokes)if(s.t==='pen')drawPen(x,s,1);
+  for(const g of pg.pending||[])for(const q of g.strokes)drawPen(x,q.s,1);
   for(const t of pg.texts){
     try{await document.fonts.load(`${t.size}px '${t.font}'`);}catch(e){}
     x.font=`${t.size}px ${fontCss(t.font)}`;x.fillStyle=t.color;x.textBaseline='middle';
@@ -1324,28 +1441,38 @@ function ask(title,text,ok){return new Promise(res=>{
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-r]');if(b){closeModal();res(b.dataset.r==='1');}};
 });}
 
-/* ================= Gestos táctiles ================= */
+/* ================= Gestos táctiles (con rechazo de la palma) ================= */
 let pinch=null,tap=null;
 const tdist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+const isPalm=t=>(t.radiusX||0)>26||(t.radiusY||0)>26;
+const penBusy=()=>(S.active&&S.active.pen)||performance.now()<(S.penUntil||0);
 viewer.addEventListener('touchstart',e=>{
-  const T=e.touches;
+  const T=[...e.touches];
+  const inUI=e.target.closest&&(e.target.closest('.tbox')||e.target.closest('.selmenu')||e.target.closest('.cands')||e.target.closest('.addpage')||e.target.closest('.selbox'));
+  if(T.some(t=>t.touchType==='stylus')){
+    tap=null;pinch=null;
+    if(cfg.tool!=='text'&&!inUI&&e.target.closest&&e.target.closest('.page'))e.preventDefault();
+    return;
+  }
+  /* la palma (toque grande) o cualquier toque mientras escribes con el lápiz: se ignora y no desplaza */
+  if(T.some(isPalm)||penBusy()){if(e.cancelable)e.preventDefault();tap=null;pinch=null;return;}
   if(T.length>=2){
     e.preventDefault();
-    if(S.active&&S.active.tool!=='lasso'){const a=S.active;cancelActive();if(a.tool==='pen'||a.tool==='hl'){}}
+    if(S.active&&!S.active.pen)cancelActive();
     S.textTap=null;
     tap={n:T.length,t:Date.now(),moved:false};
     if(T.length===2){const r=viewer.getBoundingClientRect(),cx=(T[0].clientX+T[1].clientX)/2,cy=(T[0].clientY+T[1].clientY)/2;
       pinch={d:tdist(T[0],T[1]),z:S.z,px:(viewer.scrollLeft+cx-r.left-S.left)/S.z,py:(viewer.scrollTop+cy-r.top-S.top)/S.z};}
     return;
   }
-  const t=T[0];const onPage=e.target.closest&&e.target.closest('.page');
-  if(!onPage||e.target.closest('.tbox')||e.target.closest('.selmenu')||e.target.closest('.cands'))return;
-  if(cfg.tool==='text')return;
-  if(t.touchType==='stylus'||fingerDraws())e.preventDefault();
+  const onPage=e.target.closest&&e.target.closest('.page');
+  if(!onPage||inUI||cfg.tool==='text')return;
+  if(fingerDraws())e.preventDefault();
 },{passive:false});
 viewer.addEventListener('touchmove',e=>{
-  const T=e.touches;
-  if(T.length>=2){e.preventDefault();
+  const T=[...e.touches];
+  if(T.some(t=>t.touchType==='stylus')||T.some(isPalm)||penBusy()){if(e.cancelable)e.preventDefault();pinch=null;tap=null;return;}
+  if(T.length>=2){if(e.cancelable)e.preventDefault();
     if(pinch&&T.length===2){const r=viewer.getBoundingClientRect(),cx=(T[0].clientX+T[1].clientX)/2,cy=(T[0].clientY+T[1].clientY)/2;
       const ratio=tdist(T[0],T[1])/pinch.d;if(tap&&Math.abs(ratio-1)>.04)tap.moved=true;
       S.z=clamp(pinch.z*ratio,.35,3.5);layout();
@@ -1355,7 +1482,7 @@ viewer.addEventListener('touchmove',e=>{
 },{passive:false});
 viewer.addEventListener('touchend',e=>{
   if(e.touches.length<2)pinch=null;
-  if(tap&&e.touches.length===0){if(Date.now()-tap.t<320&&!tap.moved){if(tap.n===2){undo();toast('Deshecho');}else if(tap.n===3){redo();toast('Rehecho');}}tap=null;}
+  if(tap&&e.touches.length===0){if(Date.now()-tap.t<320&&!tap.moved&&!penBusy()){if(tap.n===2){undo();toast('Deshecho');}else if(tap.n===3){redo();toast('Rehecho');}}tap=null;}
 });
 
 /* ================= Teclado ================= */
