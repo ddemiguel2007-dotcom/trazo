@@ -82,21 +82,29 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #viewer{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #stage{position:relative}
 #pages{position:absolute;left:0;top:0;width:794px;transform-origin:0 0}
-.page{position:absolute;left:0;width:794px;height:1123px;background-color:#fffdf8;border-radius:3px;overflow:hidden;
+.page{position:absolute;left:0;width:794px;height:1123px;background-color:var(--paper,#fffdf8);border-radius:3px;overflow:hidden;
   box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 40px -18px rgba(60,40,20,.38);touch-action:pan-x pan-y;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.page canvas.live{z-index:1}
-.page .texts{position:absolute;inset:0;z-index:2;pointer-events:none}
+.page .imgs{position:absolute;inset:0;z-index:0;pointer-events:none}
+.page .imgs img{position:absolute;display:block;-webkit-user-drag:none;user-select:none}
+.page .imgs img.pdfbg{left:0;top:0;width:100%;height:100%;object-fit:contain}
+.page canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.page canvas.live{z-index:2}
+.page .texts{position:absolute;inset:0;z-index:3;pointer-events:none}
 body.t-pen #pages,body.t-hl #pages{cursor:crosshair}
 body.t-text #pages{cursor:text}
-.paper-lined{background-image:linear-gradient(90deg,transparent 94px,rgba(226,110,96,.5) 94px,rgba(226,110,96,.5) 96px,transparent 96px),linear-gradient(#fffdf8,#fffdf8),repeating-linear-gradient(180deg,transparent 0 33px,rgba(110,150,200,.34) 33px 34px);
+.paper-lined{background-image:linear-gradient(90deg,transparent 94px,rgba(226,110,96,.5) 94px,rgba(226,110,96,.5) 96px,transparent 96px),linear-gradient(var(--paper,#fffdf8),var(--paper,#fffdf8)),repeating-linear-gradient(180deg,transparent 0 33px,rgba(110,150,200,.34) 33px 34px);
   background-size:100% 100%,100% 102px,100% 34px;background-repeat:no-repeat,no-repeat,repeat}
+.paper-cornell{background-image:linear-gradient(90deg,transparent 190px,rgba(110,150,200,.65) 190px,rgba(110,150,200,.65) 192px,transparent 192px),linear-gradient(180deg,transparent 920px,rgba(110,150,200,.65) 920px,rgba(110,150,200,.65) 922px,transparent 922px),linear-gradient(var(--paper,#fffdf8),var(--paper,#fffdf8)),repeating-linear-gradient(180deg,transparent 0 33px,rgba(110,150,200,.3) 33px 34px);
+  background-size:100% 100%,100% 100%,100% 102px,100% 34px;background-repeat:no-repeat,no-repeat,no-repeat,repeat}
 .paper-grid{background-image:linear-gradient(rgba(110,140,180,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(110,140,180,.22) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
+.paper-smallgrid{background-image:linear-gradient(rgba(110,140,180,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(110,140,180,.2) 1px,transparent 1px);background-size:19px 19px;background-position:-1px -1px}
 .paper-dots{background-image:radial-gradient(circle,rgba(90,100,120,.42) 1.3px,transparent 1.8px);background-size:28px 28px;background-position:0 0}
 .paper-blank{background-image:none}
-.mini.paper-lined{background-size:100% 100%,100% 12px,100% 7px;background-image:linear-gradient(90deg,transparent 9px,rgba(226,110,96,.6) 9px,rgba(226,110,96,.6) 10px,transparent 10px),linear-gradient(#fffdf8,#fffdf8),repeating-linear-gradient(180deg,transparent 0 6px,rgba(110,150,200,.5) 6px 7px)}
-.mini.paper-grid{background-size:7px 7px}
+.mini.paper-lined{background-size:100% 100%,100% 12px,100% 7px;background-image:linear-gradient(90deg,transparent 9px,rgba(226,110,96,.6) 9px,rgba(226,110,96,.6) 10px,transparent 10px),linear-gradient(var(--paper,#fffdf8),var(--paper,#fffdf8)),repeating-linear-gradient(180deg,transparent 0 6px,rgba(110,150,200,.5) 6px 7px)}
+.mini.paper-cornell{background-image:linear-gradient(90deg,transparent 13px,rgba(110,150,200,.8) 13px,rgba(110,150,200,.8) 14px,transparent 14px),linear-gradient(180deg,transparent 47px,rgba(110,150,200,.8) 47px,rgba(110,150,200,.8) 48px,transparent 48px),linear-gradient(var(--paper,#fffdf8),var(--paper,#fffdf8)),repeating-linear-gradient(180deg,transparent 0 6px,rgba(110,150,200,.45) 6px 7px);background-size:100% 100%,100% 100%,100% 9px,100% 7px}
+.mini.paper-grid{background-size:8px 8px}
+.mini.paper-smallgrid{background-size:4.5px 4.5px}
 .mini.paper-dots{background-size:7px 7px;background-image:radial-gradient(circle,rgba(90,100,120,.6) .8px,transparent 1.2px)}
 .addpage{position:absolute;left:0;width:794px;height:110px;border:2px dashed rgba(133,122,111,.4);border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-weight:700;font-size:18px;transition:background .2s}
 .addpage:hover{background:rgba(133,122,111,.08)}
@@ -159,7 +167,8 @@ body.t-text .tbox:hover .tcontent{box-shadow:0 0 0 1px rgba(212,87,42,.35)}
 .tbox.on .tgrip,.tbox.on .tresize{opacity:1;pointer-events:auto}
 
 /* Selección con lazo */
-.selbox{position:absolute;border:1.5px dashed #d4572a;border-radius:8px;background:rgba(212,87,42,.05);z-index:3;cursor:move;touch-action:none;animation:fadein .2s}
+.selres{position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;border-radius:50%;background:#d4572a;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:nwse-resize;touch-action:none}
+.selbox{position:absolute;border:1.5px dashed #d4572a;border-radius:8px;background:rgba(212,87,42,.05);z-index:4;cursor:move;touch-action:none;animation:fadein .2s}
 .selmenu{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;white-space:nowrap;cursor:default;color:var(--ink)}
 .selmenu.below{bottom:auto;top:calc(100% + 10px)}
 .selmenu .sw{width:24px;height:24px}
@@ -203,6 +212,20 @@ body.t-text .tbox:hover .tcontent{box-shadow:0 0 0 1px rgba(212,87,42,.35)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translate(-50%,24px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .3s,transform .35s var(--ease);z-index:80;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
+.pop{max-height:calc(100vh - 90px);overflow-y:auto}
+.prow.wrap{flex-wrap:wrap}
+.pcol{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);outline:2.5px solid transparent;outline-offset:2px}
+.pcol.on{outline-color:var(--accent)}
+.papers .paperopt{width:62px;height:80px}
+.papers button.on .paperopt{outline-color:var(--accent)}
+.papers button.on{color:var(--ink)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px}
+.thumb{display:grid;gap:6px;justify-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+.thumb img,.thumb .ph{width:100%;aspect-ratio:794/1123;border-radius:6px;box-shadow:0 0 0 1px var(--line),0 6px 16px -8px rgba(0,0,0,.3);background:#fffdf8;transition:transform .2s var(--ease)}
+.thumb:hover img{transform:translateY(-3px)}
+.thumb.cur img{box-shadow:0 0 0 3px var(--accent)}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:16px 0 4px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 @media (max-width:820px){
   .ed-top{flex-wrap:wrap;row-gap:8px}
   .tools{order:3;margin:0 auto}
@@ -235,6 +258,7 @@ body.t-text .tbox:hover .tcontent{box-shadow:0 0 0 1px rgba(212,87,42,.35)}
     <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M4 16c2-6 4.5-9 6-8.2s-1.4 7-3 7.6 2-4 4.5-4.4 2 3 3.6 2.6S18 11 20 10"/></svg></div>Trazo</div>
     <div class="lib-actions">
       <label class="search glass"><span id="icSearch"></span><input id="q" type="search" placeholder="Buscar cuadernos" autocomplete="off"></label>
+      <button id="libMenu" class="btn" title="Importar y exportar"><span id="icIO"></span><span>Importar</span></button>
       <button id="newNb" class="btn primary"><span id="icPlus"></span><span>Nuevo cuaderno</span></button>
     </div>
   </header>
@@ -263,6 +287,9 @@ body.t-text .tbox:hover .tcontent{box-shadow:0 0 0 1px rgba(212,87,42,.35)}
 <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
 <div id="toast" class="toast"></div>
 <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2" class="hidden">
+<input id="importFile" type="file" accept=".trazo,.json,application/json,application/pdf,.pdf,image/*" multiple class="hidden">
+<input id="imgFile" type="file" accept="image/*" class="hidden">
+<input id="pdfAppend" type="file" accept="application/pdf,.pdf" class="hidden">
 
 <script>
 'use strict';
@@ -273,7 +300,16 @@ const PEN_COLORS=['#1f1c19','#2456c9','#d0382a','#1d8a5a','#7a46cf'];
 const HL_COLORS=['#ffd84a','#9be37a','#ff9ec4','#8fd3ff','#ffb35c'];
 const TX_COLORS=['#1f1c19','#2456c9','#d0382a','#1d8a5a','#a8481c'];
 const COVERS=[['#e07a5f','#b4472f'],['#36536e','#1b2d3d'],['#90af8c','#557452'],['#e9b949','#c08812'],['#a596d8','#6a59b0'],['#2d2b33','#121117'],['#f1b7a8','#d08270'],['#3f9490','#225f5c']];
-const PAPERS=[{id:'lined',n:'Rayas'},{id:'grid',n:'Cuadros'},{id:'dots',n:'Puntos'},{id:'blank',n:'Liso'}];
+const PAPERS=[{id:'blank',n:'En blanco'},{id:'smallgrid',n:'Cuadritos'},{id:'grid',n:'Cuadros'},{id:'dots',n:'Puntos'},{id:'lined',n:'Rayas'},{id:'cornell',n:'Cornell'}];
+const PCOLORS={white:{c:'#ffffff',n:'Blanco'},cream:{c:'#fffdf8',n:'Crema'},yellow:{c:'#fdf5d6',n:'Amarillo'},gray:{c:'#f0f0ee',n:'Gris'},blue:{c:'#eef4fb',n:'Azul'}};
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+const JSPDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+const _scripts={};
+function loadScript(src){return _scripts[src]||(_scripts[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete _scripts[src];s.remove();rej(new Error('Necesitas conexión a internet la primera vez que usas esta función'));};document.head.appendChild(s);}));}
+function applyPaper(el,pg){el.className='page paper-'+pg.paper;el.style.setProperty('--paper',(PCOLORS[pg.pcolor]||PCOLORS.cream).c);}
+const paperTiles=(cur,col,attr)=>PAPERS.map(p=>`<button class="${p.id===cur?'on':''}" ${attr}="${p.id}"><div class="paperopt mini paper-${p.id}" style="--paper:${(PCOLORS[col]||PCOLORS.cream).c}"></div>${p.n}</button>`).join('');
+const colorDots=(cur,attr)=>Object.entries(PCOLORS).map(([k,v])=>`<button class="pcol ${k===cur?'on':''}" ${attr}="${k}" style="--c:${v.c}" title="${v.n}"></button>`).join('');
 const FONTS=['Caveat','Kalam','Patrick Hand','Shadows Into Light','Gochi Hand','Indie Flower','Dancing Script','Homemade Apple','Nunito','Lora','Fraunces','Courier Prime'];
 
 const ICONS={
@@ -384,38 +420,48 @@ $('#grid').addEventListener('click',e=>{
   if(o.dataset.new)nbModal();else openNotebook(o.dataset.id);
 });
 function cardMenu(anchor,nb){
-  showPop(anchor,`<button class="it" data-a="edit">${ic('edit')}Editar portada y nombre</button>
+  showPop(anchor,`<button class="it" data-a="edit">${ic('edit')}Editar nombre, portada y hoja</button>
     <button class="it" data-a="dup">${ic('copy')}Duplicar</button><div class="hr"></div>
+    <button class="it" data-a="pdf">${ic('pdf')}Exportar como PDF</button>
+    <button class="it" data-a="trazo">${ic('pdf')}Exportar copia (.trazo)</button><div class="hr"></div>
     <button class="it danger" data-a="del">${ic('trash')}Eliminar</button>`,async a=>{
       if(a==='edit')nbModal(nb);
+      if(a==='pdf')exportPDF(nb);
+      if(a==='trazo')exportTrazo([nb],nb.title);
       if(a==='dup'){const c=clone(nb);c.id=uid();c.title=nb.title+' (copia)';c.createdAt=c.updatedAt=Date.now();c.pages.forEach(p=>p.id=uid());S.notebooks.push(c);await DB.put('notebooks',c);renderLibrary();toast('Cuaderno duplicado');}
       if(a==='del'&&await ask(`¿Eliminar “${nb.title}”?`,'Se borrarán todas sus páginas. No se puede deshacer.','Eliminar')){S.notebooks=S.notebooks.filter(n=>n.id!==nb.id);await DB.del('notebooks',nb.id);renderLibrary();toast('Cuaderno eliminado');}
     });
 }
 function nbModal(nb){
   const editing=!!nb;
-  let cover=editing?nb.cover:Math.floor(Math.random()*COVERS.length), paper=editing?(nb.paper||'lined'):'lined';
+  let cover=editing?nb.cover:Math.floor(Math.random()*COVERS.length), paper=editing?(nb.paper||'lined'):'smallgrid', pcolor=editing?(nb.pcolor||'cream'):'cream';
+  const origPaper=paper,origColor=pcolor;
   openModal(`<h2>${editing?'Editar cuaderno':'Nuevo cuaderno'}</h2>
     <label class="field"><span>Nombre</span><input class="input" id="mTitle" value="${editing?esc(nb.title):''}" placeholder="Apuntes de historia" maxlength="60"></label>
     <div class="field"><span>Portada</span><div class="covers">${COVERS.map((c,i)=>`<button class="cov ${i===cover?'on':''}" data-cov="${i}" style="background:${coverBg(i)}"></button>`).join('')}</div></div>
-    ${editing?'':`<div class="field"><span>Papel</span><div class="papers">${PAPERS.map(p=>`<button data-pap="${p.id}"><div class="paperopt mini paper-${p.id} ${p.id===paper?'on':''}"></div>${p.n}</button>`).join('')}</div></div>`}
+    <div class="field"><span>Tipo de hoja</span><div class="papers" id="mPapers">${paperTiles(paper,pcolor,'data-pap')}</div></div>
+    <div class="field"><span>Color de la hoja</span><div class="prow" style="padding:0 2px">${colorDots(pcolor,'data-pc')}</div></div>
+    ${editing?'<p style="font-size:13px">Si cambias la hoja, se aplicará a todas las páginas del cuaderno.</p>':''}
     <div class="actions"><button class="btn" data-x>Cancelar</button><button class="btn primary" id="mOk">${editing?'Guardar':'Crear cuaderno'}</button></div>`);
   const sh=$('#sheet');
-  setTimeout(()=>$('#mTitle').focus(),60);
+  if(!editing)setTimeout(()=>$('#mTitle').focus(),60);
   sh.onclick=async e=>{
     const c=e.target.closest('[data-cov]');if(c){cover=+c.dataset.cov;sh.querySelectorAll('.cov').forEach(x=>x.classList.toggle('on',x===c));return;}
-    const p=e.target.closest('[data-pap]');if(p){paper=p.dataset.pap;sh.querySelectorAll('.paperopt').forEach(x=>x.classList.toggle('on',x.parentNode===p));return;}
+    const p=e.target.closest('[data-pap]');if(p){paper=p.dataset.pap;$('#mPapers').innerHTML=paperTiles(paper,pcolor,'data-pap');return;}
+    const pc=e.target.closest('[data-pc]');if(pc){pcolor=pc.dataset.pc;sh.querySelectorAll('.pcol').forEach(x=>x.classList.toggle('on',x===pc));$('#mPapers').innerHTML=paperTiles(paper,pcolor,'data-pap');return;}
     if(e.target.closest('[data-x]'))return closeModal();
     if(e.target.closest('#mOk')){
       const title=$('#mTitle').value.trim()||'Sin título';
-      if(editing){nb.title=title;nb.cover=cover;nb.updatedAt=Date.now();await DB.put('notebooks',nb);closeModal();renderLibrary();}
-      else{const n=newNotebook(title,cover,paper);S.notebooks.push(n);await DB.put('notebooks',n);closeModal();openNotebook(n.id);}
+      if(editing){nb.title=title;nb.cover=cover;
+        if(paper!==origPaper||pcolor!==origColor){nb.paper=paper;nb.pcolor=pcolor;nb.pages.forEach(pg=>{pg.paper=paper;pg.pcolor=pcolor;});}
+        nb.updatedAt=Date.now();await DB.put('notebooks',nb);closeModal();renderLibrary();}
+      else{const n=newNotebook(title,cover,paper,pcolor);S.notebooks.push(n);await DB.put('notebooks',n);closeModal();openNotebook(n.id);}
     }
   };
   $('#mTitle').onkeydown=e=>{if(e.key==='Enter')$('#mOk').click();};
 }
-function newPage(paper){return {id:uid(),paper,strokes:[],texts:[]};}
-function newNotebook(title,cover,paper){const t=Date.now();return {id:uid(),title,cover,paper,createdAt:t,updatedAt:t,pages:[newPage(paper)]};}
+function newPage(paper,pcolor){return {id:uid(),paper,pcolor:pcolor||'cream',strokes:[],texts:[],images:[]};}
+function newNotebook(title,cover,paper,pcolor){const t=Date.now();return {id:uid(),title,cover,paper,pcolor:pcolor||'cream',createdAt:t,updatedAt:t,pages:[newPage(paper,pcolor)]};}
 function welcomeNotebook(){
   const nb=newNotebook('Bienvenida a Trazo',0,'lined');
   nb.pages[0].texts=[
@@ -461,9 +507,11 @@ const io=new IntersectionObserver(ents=>{
 function buildPages(){
   io.disconnect();S.visible.clear();pagesEl.innerHTML='';S.pageEls=[];clearSelection();
   S.nb.pages.forEach((pg,i)=>{
-    const el=document.createElement('div');el.className='page paper-'+pg.paper;el.dataset.i=i;el.style.top=i*(PH+GAP)+'px';
+    if(!pg.images)pg.images=[];
+    const el=document.createElement('div');applyPaper(el,pg);el.dataset.i=i;el.style.top=i*(PH+GAP)+'px';
+    const il=document.createElement('div');il.className='imgs';el.appendChild(il);
     const tl=document.createElement('div');tl.className='texts';el.appendChild(tl);
-    pagesEl.appendChild(el);S.pageEls.push(el);renderTexts(i);
+    pagesEl.appendChild(el);S.pageEls.push(el);renderImages(i);renderTexts(i);
   });
   const add=document.createElement('button');add.className='addpage';add.innerHTML=ic('plus')+'Añadir página';
   add.style.top=S.nb.pages.length*(PH+GAP)+'px';add.onclick=()=>addPage();pagesEl.appendChild(add);
@@ -525,7 +573,7 @@ $('#addPg').onclick=()=>addPage();
 function addPage(after){
   const at=after==null?S.nb.pages.length:after+1;
   const ref=S.nb.pages[Math.min(at-1,S.nb.pages.length-1)];
-  S.nb.pages.splice(at,0,newPage(ref?ref.paper:S.nb.paper));
+  S.nb.pages.splice(at,0,newPage(ref?ref.paper:S.nb.paper,ref?ref.pcolor:S.nb.pcolor));
   S.undo=[];S.redo=[];updateUndo();buildPages();save();updatePager();
   setTimeout(()=>goPage(at),30);toast(`Página ${at+1} añadida`);
 }
@@ -559,9 +607,18 @@ function attachLive(el){
 }
 function clearLive(){const ctx=live.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,live.width,live.height);ctx.setTransform(live._r||1,0,0,live._r||1,0,0);return ctx;}
 
-const snap=i=>JSON.stringify({s:S.nb.pages[i].strokes,t:S.nb.pages[i].texts});
+/* Las imágenes se guardan en el historial sin su contenido (solo id y posición) para que deshacer sea rápido */
+const srcCache={};
+const snap=i=>{const pg=S.nb.pages[i];return JSON.stringify({s:pg.strokes,t:pg.texts,m:(pg.images||[]).map(m=>{srcCache[m.id]=m.src;return {id:m.id,x:m.x,y:m.y,w:m.w,h:m.h};})});};
 function pushHist(i,before){S.undo.push({i,s:before});if(S.undo.length>150)S.undo.shift();S.redo=[];updateUndo();}
-function restore(i,str){const o=JSON.parse(str);const pg=S.nb.pages[i];pg.strokes=o.s;pg.texts=o.t;clearSelection();S.tsel=null;renderInk(i);renderTexts(i);save();}
+function restore(i,str){const o=JSON.parse(str);const pg=S.nb.pages[i];pg.strokes=o.s;pg.texts=o.t;pg.images=(o.m||[]).map(m=>Object.assign(m,{src:srcCache[m.id]}));clearSelection();S.tsel=null;renderInk(i);renderImages(i);renderTexts(i);save();}
+function renderImages(i){
+  const el=S.pageEls[i];if(!el)return;const il=el.querySelector('.imgs');const pg=S.nb.pages[i];
+  il.innerHTML=(pg.bg?`<img class="pdfbg" loading="lazy" decoding="async" alt="">`:'')+(pg.images||[]).map(m=>`<img class="pimg" data-id="${m.id}" decoding="async" alt="" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">`).join('');
+  if(pg.bg)il.querySelector('.pdfbg').src=pg.bg;
+  (pg.images||[]).forEach(m=>{srcCache[m.id]=m.src;il.querySelector(`[data-id="${m.id}"]`).src=m.src;});
+}
+function placeImg(i,m){const e=S.pageEls[i]&&S.pageEls[i].querySelector(`.pimg[data-id="${m.id}"]`);if(e)Object.assign(e.style,{left:m.x+'px',top:m.y+'px',width:m.w+'px',height:m.h+'px'});}
 function undo(){const h=S.undo.pop();if(!h)return;S.redo.push({i:h.i,s:snap(h.i)});restore(h.i,h.s);updateUndo();}
 function redo(){const h=S.redo.pop();if(!h)return;S.undo.push({i:h.i,s:snap(h.i)});restore(h.i,h.s);updateUndo();}
 function updateUndo(){$('#undo').disabled=!S.undo.length;$('#redo').disabled=!S.redo.length;}
@@ -686,21 +743,24 @@ function lassoSelect(a){
   const pg=S.nb.pages[a.i];
   const strokes=pg.strokes.filter(s=>{let n=0;for(const p of s.p)if(inPoly(p[0],p[1],a.pts))n++;return n/s.p.length>.5;});
   const texts=pg.texts.filter(t=>{const el=findTbox(a.i,t.id);const h=el?el.offsetHeight:t.size*1.3;return inPoly(t.x+t.w/2,t.y+h/2,a.pts);});
-  if(!strokes.length&&!texts.length)return;
-  S.sel={i:a.i,strokes,texts};showSelBox();
+  const images=(pg.images||[]).filter(m=>inPoly(m.x+m.w/2,m.y+m.h/2,a.pts));
+  if(!strokes.length&&!texts.length&&!images.length)return;
+  S.sel={i:a.i,strokes,texts,images};showSelBox();
 }
 function selBounds(){
   const s=S.sel;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const st of s.strokes){const w=(st.t==='hl'?st.s:st.s*2)/2;for(const p of st.p){x0=Math.min(x0,p[0]-w);y0=Math.min(y0,p[1]-w);x1=Math.max(x1,p[0]+w);y1=Math.max(y1,p[1]+w);}}
   for(const t of s.texts){const el=findTbox(s.i,t.id);const h=el?el.offsetHeight:t.size*1.3;x0=Math.min(x0,t.x);y0=Math.min(y0,t.y);x1=Math.max(x1,t.x+t.w);y1=Math.max(y1,t.y+h);}
+  for(const m of s.images||[]){x0=Math.min(x0,m.x);y0=Math.min(y0,m.y);x1=Math.max(x1,m.x+m.w);y1=Math.max(y1,m.y+m.h);}
   return {x:x0-8,y:y0-8,w:x1-x0+16,h:y1-y0+16};
 }
 function showSelBox(){
   const el=S.pageEls[S.sel.i];let box=el.querySelector('.selbox');
   if(!box){box=document.createElement('div');box.className='selbox';el.appendChild(box);
     box.innerHTML=`<div class="selmenu glass">${PEN_COLORS.map(c=>`<button class="sw" data-sc="${c}" style="--c:${c}"></button>`).join('')}<span class="sep"></span>
-      <button class="ibtn" data-sa="dup" title="Duplicar">${ic('copy')}</button><button class="ibtn" data-sa="del" title="Borrar">${ic('trash')}</button></div>`;
+      <button class="ibtn" data-sa="dup" title="Duplicar">${ic('copy')}</button><button class="ibtn" data-sa="del" title="Borrar">${ic('trash')}</button></div><div class="selres" title="Cambiar tamaño"></div>`;
     box.addEventListener('pointerdown',selDown);
+    box.querySelector('.selres').addEventListener('pointerdown',selResize);
     box.querySelector('.selmenu').addEventListener('pointerdown',e=>e.stopPropagation());
     box.querySelector('.selmenu').addEventListener('click',selAction);}
   const b=selBounds();Object.assign(box.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
@@ -715,9 +775,27 @@ function selDown(e){
   const mv=ev=>{const dx=(ev.clientX-lx)*k,dy=(ev.clientY-ly)*k;lx=ev.clientX;ly=ev.clientY;if(!dx&&!dy)return;moved=true;
     for(const st of s.strokes)for(const p of st.p){p[0]+=dx;p[1]+=dy;}
     for(const t of s.texts){t.x+=dx;t.y+=dy;const el=findTbox(s.i,t.id);if(el)placeTbox(el,t);}
+    for(const m of s.images){m.x+=dx;m.y+=dy;placeImg(s.i,m);}
     renderInk(s.i);showSelBox();};
   const up=()=>{box.removeEventListener('pointermove',mv);box.removeEventListener('pointerup',up);box.removeEventListener('pointercancel',up);if(moved){pushHist(s.i,before);save();}};
   box.addEventListener('pointermove',mv);box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+}
+function selResize(e){
+  e.stopPropagation();e.preventDefault();const h=e.currentTarget;h.setPointerCapture(e.pointerId);
+  const s=S.sel,before=snap(s.i),rect=S.pageEls[s.i].getBoundingClientRect(),k=PW/rect.width;
+  const b=selBounds(),ax=b.x+8,ay=b.y+8,w0=Math.max(10,b.w-16),h0=Math.max(10,b.h-16);
+  const o={st:s.strokes.map(st=>({s:st.s,p:st.p.map(p=>[p[0],p[1]])})),tx:s.texts.map(t=>({x:t.x,y:t.y,w:t.w,size:t.size})),im:s.images.map(m=>({x:m.x,y:m.y,w:m.w,h:m.h}))};
+  const sx=e.clientX,sy=e.clientY;let f=1;
+  const mv=ev=>{
+    const dx=(ev.clientX-sx)*k,dy=(ev.clientY-sy)*k;
+    f=clamp(Math.max((w0+dx)/w0,(h0+dy)/h0),.15,8);
+    s.strokes.forEach((st,j)=>{st.s=+(o.st[j].s*Math.sqrt(f)).toFixed(2);st.p.forEach((p,q)=>{p[0]=ax+(o.st[j].p[q][0]-ax)*f;p[1]=ay+(o.st[j].p[q][1]-ay)*f;});if(st.t==='hl')st.s=+(o.st[j].s*f).toFixed(1);});
+    s.texts.forEach((t,j)=>{const O=o.tx[j];t.x=ax+(O.x-ax)*f;t.y=ay+(O.y-ay)*f;t.w=Math.max(60,O.w*f);t.size=clamp(Math.round(O.size*f),8,200);const el=findTbox(s.i,t.id);if(el)placeTbox(el,t);});
+    s.images.forEach((m,j)=>{const O=o.im[j];m.x=ax+(O.x-ax)*f;m.y=ay+(O.y-ay)*f;m.w=O.w*f;m.h=O.h*f;placeImg(s.i,m);});
+    renderInk(s.i);showSelBox();
+  };
+  const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);if(f!==1){pushHist(s.i,before);save();}};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
 }
 function selAction(e){
   const s=S.sel;if(!s)return;const pg=S.nb.pages[s.i];
@@ -725,10 +803,11 @@ function selAction(e){
   if(c){pushHist(s.i,snap(s.i));for(const st of s.strokes)if(st.t==='pen')st.c=c.dataset.sc;for(const t of s.texts)t.color=c.dataset.sc;renderInk(s.i);renderTexts(s.i);showSelBox();save();return;}
   const a=e.target.closest('[data-sa]');if(!a)return;
   pushHist(s.i,snap(s.i));
-  if(a.dataset.sa==='del'){pg.strokes=pg.strokes.filter(x=>!s.strokes.includes(x));pg.texts=pg.texts.filter(x=>!s.texts.includes(x));clearSelection();renderInk(s.i);renderTexts(s.i);toast('Borrado');}
+  if(a.dataset.sa==='del'){pg.strokes=pg.strokes.filter(x=>!s.strokes.includes(x));pg.texts=pg.texts.filter(x=>!s.texts.includes(x));pg.images=pg.images.filter(x=>!s.images.includes(x));clearSelection();renderInk(s.i);renderImages(s.i);renderTexts(s.i);toast('Borrado');}
   if(a.dataset.sa==='dup'){const ns=s.strokes.map(x=>{const c=clone(x);c.p.forEach(p=>{p[0]+=24;p[1]+=24;});return c;});
     const nt=s.texts.map(x=>Object.assign(clone(x),{id:uid(),x:x.x+24,y:x.y+24}));
-    pg.strokes.push(...ns);pg.texts.push(...nt);renderInk(s.i);renderTexts(s.i);S.sel={i:s.i,strokes:ns,texts:nt};showSelBox();}
+    const nm=s.images.map(x=>Object.assign({},x,{id:uid(),x:x.x+24,y:x.y+24}));
+    pg.strokes.push(...ns);pg.texts.push(...nt);pg.images.push(...nm);renderInk(s.i);renderImages(s.i);renderTexts(s.i);S.sel={i:s.i,strokes:ns,texts:nt,images:nm};showSelBox();}
   save();
 }
 
@@ -826,7 +905,7 @@ function renderSub(){
   if(t==='pen')h=`<div class="seg"><button class="${cfg.pen.style==='fountain'?'on':''}" data-act="pstyle" data-v="fountain">Pluma</button><button class="${cfg.pen.style==='ball'?'on':''}" data-act="pstyle" data-v="ball">Bolígrafo</button></div>${sep}${swatches(PEN_COLORS,cfg.pen.color)}${sep}${sizes(cfg.pen.size,[4,7,11])}${sep}<button class="chip ${cfg.snap?'on':''}" data-act="snap" title="Mantén el lápiz quieto al terminar para enderezar">${ic('wand')}Formas</button>`;
   if(t==='hl')h=`${swatches(HL_COLORS,cfg.hl.color)}${sep}${sizes(cfg.hl.size,[7,11,16])}${sep}<button class="chip ${cfg.snap?'on':''}" data-act="snap">${ic('wand')}Recto</button>`;
   if(t==='eraser')h=`${sizes(cfg.er.size,[6,10,16])}${sep}<span class="hint">Borra trazos completos</span>`;
-  if(t==='lasso')h=`<span class="hint">Rodea trazos o textos para moverlos, cambiarles el color, duplicarlos o borrarlos</span>`;
+  if(t==='lasso')h=`<span class="hint">Rodea trazos, textos o imágenes para moverlos, cambiar su tamaño o color, duplicarlos o borrarlos</span>`;
   if(t==='text')h=`<button class="chip font" data-act="font" style="font-family:${esc(fontCss(cfg.tx.font))}">${esc(cfg.tx.font)}</button>${sep}<div class="stepper"><button data-act="tsize" data-v="-2">−</button><span>${cfg.tx.size}</span><button data-act="tsize" data-v="2">+</button></div>${sep}${swatches(TX_COLORS,cfg.tx.color)}${sep}<span class="hint">Toca la hoja y escribe</span>`;
   $('#sub').innerHTML=h;
 }
@@ -852,40 +931,251 @@ sub.addEventListener('input',e=>{
 sub.addEventListener('change',e=>{if(e.target.dataset.act==='ccolor'){if(cfg.tool==='text')setTextStyle({color:e.target.value});else setTool(cfg.tool);}});
 
 /* ================= Menú "Más" ================= */
-$('#more').addEventListener('click',()=>{
+$('#more').addEventListener('click',openMore);
+function openMore(){
   const i=currentPage(),pg=S.nb.pages[i];
   const fm=[['auto','Auto'],['draw','Dibuja'],['scroll','Desplaza']];
   showPop($('#more'),`
-    <div class="lbl">Papel de la página ${i+1}</div>
-    <div class="prow">${PAPERS.map(p=>`<button class="paperopt mini paper-${p.id} ${pg.paper===p.id?'on':''}" data-a="paper:${p.id}" title="${p.n}"></button>`).join('')}</div>
-    <button class="it" data-a="paperall">${ic('page')}Usar este papel en todo el cuaderno</button>
+    <div class="lbl">Hoja de la página ${i+1}</div>
+    <div class="prow wrap papers" style="gap:10px">${PAPERS.map(p=>`<button class="${pg.paper===p.id?'on':''}" data-a="paper:${p.id}"><div class="paperopt mini paper-${p.id}" style="width:46px;height:60px;--paper:${(PCOLORS[pg.pcolor]||PCOLORS.cream).c}"></div>${p.n}</button>`).join('')}</div>
+    <div class="prow">${colorDots(pg.pcolor||'cream','data-a')}</div>
+    <button class="it" data-a="paperall">${ic('page')}Usar esta hoja en todo el cuaderno</button>
+    <button class="it" data-a="overview">${ic('page')}Ver todas las páginas</button>
+    <div class="hr"></div>
+    <div class="lbl">Importar</div>
+    <button class="it" data-a="img">${ic('upload')}Insertar imagen o foto</button>
+    <button class="it" data-a="pdfin">${ic('upload')}Añadir páginas de un PDF</button>
+    <div class="lbl">Exportar</div>
+    <button class="it" data-a="pdf">${ic('pdf')}Exportar cuaderno como PDF</button>
+    <button class="it" data-a="png">${ic('pdf')}Exportar página ${i+1} como imagen</button>
+    <button class="it" data-a="trazo">${ic('pdf')}Exportar copia editable (.trazo)</button>
+    <button class="it" data-a="print">${ic('pdf')}Imprimir</button>
     <div class="hr"></div>
     <div class="lbl">El dedo…</div>
     <div class="prow"><div class="seg">${fm.map(([k,n])=>`<button class="${cfg.finger===k?'on':''}" data-a="finger:${k}">${n}</button>`).join('')}</div></div>
     <div class="lbl">Zoom</div>
     <div class="prow"><button class="ibtn" data-a="zout">${ic('zout')}</button><span style="min-width:48px;text-align:center;font-weight:700;font-size:14px">${Math.round(S.z*100)}%</span><button class="ibtn" data-a="zin">${ic('zin')}</button><button class="chip" data-a="fit">${ic('fit')}Ajustar</button></div>
     <div class="hr"></div>
-    <button class="it" data-a="pdf">${ic('pdf')}Exportar a PDF / imprimir</button>
     <button class="it" data-a="dup">${ic('copy')}Duplicar página ${i+1}</button>
     <button class="it" data-a="ins">${ic('plus')}Insertar página después de la ${i+1}</button>
     <button class="it danger" data-a="del">${ic('trash')}Eliminar página ${i+1}</button>`,async a=>{
       const [k,v]=a.split(':');
-      if(k==='paper'){pg.paper=v;S.pageEls[i].className='page paper-'+v;save();return 'keep';}
-      if(k==='paperall'){S.nb.paper=pg.paper;S.nb.pages.forEach((p,j)=>{p.paper=pg.paper;S.pageEls[j].className='page paper-'+pg.paper;});save();toast('Papel aplicado a todas las páginas');}
+      if(k==='paper'){pg.paper=v;applyPaper(S.pageEls[i],pg);save();return 'reopen';}
+      if(PCOLORS[k]){pg.pcolor=k;applyPaper(S.pageEls[i],pg);save();return 'reopen';}
+      if(k==='paperall'){S.nb.paper=pg.paper;S.nb.pcolor=pg.pcolor;S.nb.pages.forEach((p,j)=>{p.paper=pg.paper;p.pcolor=pg.pcolor;applyPaper(S.pageEls[j],p);});save();toast('Hoja aplicada a todas las páginas');}
+      if(k==='overview')openOverview();
+      if(k==='img')$('#imgFile').click();
+      if(k==='pdfin')$('#pdfAppend').click();
+      if(k==='png')exportPNG(i);
+      if(k==='trazo')exportTrazo([S.nb],S.nb.title);
+      if(k==='print')printNb();
       if(k==='finger'){cfg.finger=v;saveCfg();toast(v==='draw'?'El dedo dibuja':v==='scroll'?'El dedo solo desplaza':'Auto: el dedo dibuja hasta que uses el Apple Pencil');}
       if(k==='zin')setZoom(S.z*1.2);if(k==='zout')setZoom(S.z/1.2);if(k==='fit')fitWidth();
-      if(k==='pdf')exportPDF();
-      if(k==='dup'){const c=clone(pg);c.id=uid();c.texts.forEach(t=>t.id=uid());S.nb.pages.splice(i+1,0,c);S.undo=[];S.redo=[];updateUndo();buildPages();save();setTimeout(()=>goPage(i+1),30);toast('Página duplicada');}
+      if(k==='pdf')exportPDF(S.nb);
+      if(k==='dup'){const c=clone(pg);c.id=uid();c.texts.forEach(t=>t.id=uid());(c.images||[]).forEach(m=>m.id=uid());S.nb.pages.splice(i+1,0,c);S.undo=[];S.redo=[];updateUndo();buildPages();save();setTimeout(()=>goPage(i+1),30);toast('Página duplicada');}
       if(k==='ins')addPage(i);
       if(k==='del'){if(S.nb.pages.length===1){toast('El cuaderno necesita al menos una página');return;}
         if(await ask(`¿Eliminar la página ${i+1}?`,'No se puede deshacer.','Eliminar')){S.nb.pages.splice(i,1);S.undo=[];S.redo=[];updateUndo();buildPages();save();updatePager();toast('Página eliminada');}}
     });
-});
-function exportPDF(){
+}
+function printNb(){
   clearSelection();
   S.nb.pages.forEach((_,i)=>ensureCanvas(i,2));
   const t=document.title;document.title=S.nb.title;
   setTimeout(()=>{window.print();document.title=t;},250);
+}
+
+/* ================= Importar y exportar ================= */
+const fileName=s=>(s||'cuaderno').replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,60)||'cuaderno';
+async function saveFile(blob,name){
+  const f=new File([blob],name,{type:blob.type||'application/octet-stream'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:name});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+/* Si la exportación tarda, el iPad exige un toque nuevo para compartir: mostramos un botón */
+function readyModal(blob,name,what){
+  openModal(`<h2>${esc(what)} listo</h2><p>${esc(name)} · ${(blob.size/1048576).toFixed(1)} MB</p>
+    <div class="actions"><button class="btn" data-x>Cerrar</button><button class="btn primary" id="mSave">${ic('pdf')}Guardar o compartir</button></div>`);
+  $('#sheet').onclick=e=>{if(e.target.closest('[data-x]'))closeModal();if(e.target.closest('#mSave')){saveFile(blob,name);closeModal();}};
+}
+function progressModal(title){
+  openModal(`<h2>${esc(title)}</h2><p id="pTxt">Preparando…</p><div class="prog"><i id="pBar"></i></div>`);
+  $('#sheet').onclick=null;
+  return (n,t,txt)=>{const b=$('#pBar'),p=$('#pTxt');if(b)b.style.width=(t?n/t*100:0)+'%';if(p)p.textContent=txt||`${n} de ${t}`;};
+}
+function exportTrazo(list,title){
+  const data={app:'trazo',v:1,exported:Date.now(),notebooks:list};
+  saveFile(new Blob([JSON.stringify(data)],{type:'application/json'}),fileName(title)+'.trazo');
+}
+const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});
+function drawContain(x,im,w,h){const s=Math.min(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;x.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);}
+function drawPaper(x,paper){
+  const line=(c,w,x0,y0,x1,y1)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();};
+  if(paper==='lined'||paper==='cornell'){
+    const c=paper==='lined'?'rgba(110,150,200,.34)':'rgba(110,150,200,.3)';
+    for(let y=135.5;y<PH;y+=34)line(c,1,0,y,PW,y);
+    if(paper==='lined')line('rgba(226,110,96,.5)',2,95,0,95,PH);
+    else{line('rgba(110,150,200,.65)',2,191,0,191,921);line('rgba(110,150,200,.65)',2,0,921,PW,921);}
+  }
+  if(paper==='grid'||paper==='smallgrid'){
+    const s=paper==='grid'?28:19,c=paper==='grid'?'rgba(110,140,180,.22)':'rgba(110,140,180,.2)';
+    for(let v=s-.5;v<PW;v+=s)line(c,1,v,0,v,PH);for(let v=s-.5;v<PH;v+=s)line(c,1,0,v,PW,v);
+  }
+  if(paper==='dots'){x.fillStyle='rgba(90,100,120,.42)';for(let yy=14;yy<PH;yy+=28)for(let xx=14;xx<PW;xx+=28){x.beginPath();x.arc(xx,yy,1.4,0,Math.PI*2);x.fill();}}
+}
+function wrapLines(x,text,maxW){
+  const out=[];
+  for(const para of text.split('\n')){
+    let cur='';
+    for(const word of para.split(/(\s+)/)){
+      const test=cur+word;
+      if(x.measureText(test).width<=maxW||!cur){cur=test;continue;}
+      out.push(cur.trimEnd());cur=word.trimStart();
+    }
+    out.push(cur);
+  }
+  return out;
+}
+async function composite(pg,sc){
+  const c=document.createElement('canvas');c.width=Math.round(PW*sc);c.height=Math.round(PH*sc);
+  const x=c.getContext('2d');x.scale(sc,sc);
+  x.fillStyle=(PCOLORS[pg.pcolor]||PCOLORS.cream).c;x.fillRect(0,0,PW,PH);
+  drawPaper(x,pg.paper);
+  if(pg.bg){try{drawContain(x,await loadImg(pg.bg),PW,PH);}catch(e){}}
+  for(const m of pg.images||[]){try{x.drawImage(await loadImg(m.src),m.x,m.y,m.w,m.h);}catch(e){}}
+  for(const s of pg.strokes)if(s.t==='hl')drawHl(x,s);
+  for(const s of pg.strokes)if(s.t==='pen')drawPen(x,s,1);
+  for(const t of pg.texts){
+    try{await document.fonts.load(`${t.size}px '${t.font}'`);}catch(e){}
+    x.font=`${t.size}px ${fontCss(t.font)}`;x.fillStyle=t.color;x.textBaseline='middle';
+    const lh=t.size*1.3;
+    wrapLines(x,t.text,t.w-12).forEach((ln,k)=>x.fillText(ln,t.x+6,t.y+2+lh*k+lh/2));
+  }
+  return c;
+}
+async function exportPDF(nb){
+  clearSelection();
+  const prog=progressModal('Creando PDF');
+  try{
+    await loadScript(JSPDF);
+    const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:[PW*.75,PH*.75],compress:true});
+    for(let i=0;i<nb.pages.length;i++){
+      prog(i,nb.pages.length,`Página ${i+1} de ${nb.pages.length}`);
+      const c=await composite(nb.pages[i],2);
+      if(i)doc.addPage([PW*.75,PH*.75]);
+      doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,PW*.75,PH*.75,undefined,'FAST');
+      c.width=c.height=0;
+    }
+    prog(1,1,'¡Listo!');
+    readyModal(doc.output('blob'),fileName(nb.title)+'.pdf','PDF');
+  }catch(e){closeModal();toast(e.message||'No se pudo crear el PDF');}
+}
+async function exportPNG(i){
+  const c=await composite(S.nb.pages[i],2);
+  c.toBlob(b=>{saveFile(b,`${fileName(S.nb.title)} - página ${i+1}.png`);c.width=c.height=0;},'image/png');
+}
+async function pdfToImages(file,prog){
+  await loadScript(PDFJS);
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER;
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const out=[];
+  for(let n=1;n<=doc.numPages;n++){
+    prog(n-1,doc.numPages,`Página ${n} de ${doc.numPages}`);
+    const p=await doc.getPage(n);const v0=p.getViewport({scale:1});
+    const sc=Math.min(2*PW/v0.width,2*PH/v0.height);const vp=p.getViewport({scale:sc});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await p.render({canvasContext:x,viewport:vp}).promise;
+    out.push(c.toDataURL('image/jpeg',.85));c.width=c.height=0;p.cleanup();
+  }
+  doc.destroy();return out;
+}
+function fileToDataURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});}
+async function imageData(f,max=1800){
+  const src=await fileToDataURL(f);const im=await loadImg(src);
+  const s=Math.min(1,max/Math.max(im.width,im.height));
+  const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const png=/png|gif|webp/.test(f.type);
+  const url=c.toDataURL(png?'image/png':'image/jpeg',.88);c.width=c.height=0;
+  return {src:url,w:Math.round(im.width*s),h:Math.round(im.height*s)};
+}
+function bgPage(src){const p=newPage('blank','white');p.bg=src;return p;}
+async function importFiles(files){
+  let made=0,lastId=null;
+  for(const f of files){
+    const n=f.name.toLowerCase();
+    try{
+      if(n.endsWith('.trazo')||n.endsWith('.json')||f.type==='application/json'){
+        const d=JSON.parse(await f.text());
+        const list=Array.isArray(d.notebooks)?d.notebooks:(d.pages?[d]:null);
+        if(!list)throw new Error('Ese archivo no es una copia de Trazo');
+        for(const nb of list){
+          if(!nb||!Array.isArray(nb.pages))continue;
+          if(S.notebooks.some(x=>x.id===nb.id))nb.id=uid();
+          nb.pages.forEach(p=>{p.images=p.images||[];p.texts=p.texts||[];p.strokes=p.strokes||[];});
+          nb.updatedAt=Date.now();S.notebooks.push(nb);await DB.put('notebooks',nb);made++;lastId=nb.id;
+        }
+      }else if(n.endsWith('.pdf')||f.type==='application/pdf'){
+        const prog=progressModal('Importando PDF');
+        const imgs=await pdfToImages(f,prog);closeModal();
+        const nb=newNotebook(f.name.replace(/\.pdf$/i,''),Math.floor(Math.random()*COVERS.length),'blank','white');
+        nb.pages=imgs.map(bgPage);S.notebooks.push(nb);await DB.put('notebooks',nb);made++;lastId=nb.id;
+      }else if(f.type.startsWith('image/')){
+        const im=await imageData(f,2400);
+        const nb=newNotebook(f.name.replace(/\.[^.]+$/,''),Math.floor(Math.random()*COVERS.length),'blank','white');
+        nb.pages=[bgPage(im.src)];S.notebooks.push(nb);await DB.put('notebooks',nb);made++;lastId=nb.id;
+      }else toast(`No sé abrir “${f.name}”`);
+    }catch(e){closeModal();toast(e.message||`No se pudo importar “${f.name}”`);}
+  }
+  renderLibrary();
+  if(made)toast(made===1?'Cuaderno importado':`${made} cuadernos importados`);
+  return lastId;
+}
+$('#importFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await importFiles(fs);});
+$('#libMenu').addEventListener('click',()=>{
+  showPop($('#libMenu'),`<div class="lbl">Importar</div>
+    <button class="it" data-a="imp">${ic('upload')}PDF, imagen o copia .trazo</button>
+    <div class="lbl">Exportar</div>
+    <button class="it" data-a="all">${ic('pdf')}Copia de seguridad de todo</button>`,a=>{
+      if(a==='imp')$('#importFile').click();
+      if(a==='all'){if(!S.notebooks.length)return toast('No hay cuadernos todavía');exportTrazo(S.notebooks,'Trazo copia '+new Date().toISOString().slice(0,10));}
+    });
+});
+$('#imgFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!S.nb)return;
+  try{
+    const im=await imageData(f);const i=currentPage(),pg=S.nb.pages[i];const before=snap(i);
+    const w=Math.min(460,im.w),h=w*im.h/im.w;
+    const vr=viewer.getBoundingClientRect(),pr=S.pageEls[i].getBoundingClientRect(),k=PW/pr.width;
+    const cy=clamp(((vr.top+vr.height/2)-pr.top)*k-h/2,20,PH-h-20);
+    const m={id:uid(),x:(PW-w)/2,y:cy,w,h,src:im.src};pg.images.push(m);renderImages(i);pushHist(i,before);save();
+    setTool('lasso');S.sel={i,strokes:[],texts:[],images:[m]};showSelBox();
+    toast('Arrastra para moverla y usa el punto naranja para cambiar el tamaño');
+  }catch(err){toast('No se pudo abrir la imagen');}
+});
+$('#pdfAppend').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!S.nb)return;
+  const prog=progressModal('Importando PDF');
+  try{const imgs=await pdfToImages(f,prog);closeModal();const at=S.nb.pages.length;S.nb.pages.push(...imgs.map(bgPage));
+    S.undo=[];S.redo=[];updateUndo();buildPages();save();setTimeout(()=>goPage(at),30);toast(`${imgs.length} páginas añadidas`);}
+  catch(err){closeModal();toast(err.message||'No se pudo importar el PDF');}
+});
+async function openOverview(){
+  const cur=currentPage();
+  openModal(`<h2>Páginas</h2><div class="thumbs">${S.nb.pages.map((p,i)=>`<button class="thumb ${i===cur?'cur':''}" data-pg="${i}"><div class="ph"></div>${i+1}</button>`).join('')}</div>
+    <div class="actions"><button class="btn primary" data-x>Cerrar</button></div>`);
+  $('#sheet').onclick=e=>{const t=e.target.closest('[data-pg]');if(t){closeModal();goPage(+t.dataset.pg,false);}if(e.target.closest('[data-x]'))closeModal();};
+  const nb=S.nb;
+  for(let i=0;i<nb.pages.length;i++){
+    if($('#modal').classList.contains('hidden')||S.nb!==nb)return;
+    const c=await composite(nb.pages[i],.3);const el=$(`#sheet [data-pg="${i}"] .ph`);
+    if(el){const im=new Image();im.src=c.toDataURL('image/jpeg',.8);im.alt='';el.replaceWith(im);}
+    c.width=c.height=0;
+  }
 }
 addEventListener('beforeprint',()=>{if(S.nb)S.nb.pages.forEach((_,i)=>{if(!S.pageEls[i].querySelector('canvas.ink'))ensureCanvas(i,2);});});
 addEventListener('afterprint',()=>{if(!S.nb)return;S.nb.pages.forEach((_,i)=>{if(!S.visible.has(i))dropCanvas(i);else ensureCanvas(i);});});
@@ -901,8 +1191,8 @@ function showPop(anchor,html,fn){
 }
 function hidePop(){$('#pop').classList.add('hidden');popFn=null;}
 $('#pop').addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!popFn)return;const fn=popFn;const r=await fn(b.dataset.a);
-  if(r==='keep'){b.parentNode.querySelectorAll('.paperopt').forEach(x=>x.classList.toggle('on',x===b));}else hidePop();});
-document.addEventListener('pointerdown',e=>{if(!$('#pop').classList.contains('hidden')&&!e.target.closest('#pop')&&!e.target.closest('#more')&&!e.target.closest('.cmenu'))hidePop();},true);
+  if(r==='reopen'){const st=$('#pop').scrollTop;hidePop();openMore();$('#pop').scrollTop=st;}else if(popFn===fn)hidePop();});
+document.addEventListener('pointerdown',e=>{if(!$('#pop').classList.contains('hidden')&&!e.target.closest('#pop')&&!e.target.closest('#more')&&!e.target.closest('.cmenu')&&!e.target.closest('#libMenu'))hidePop();},true);
 function openModal(html){$('#sheet').innerHTML=html;$('#modal').classList.remove('hidden');}
 function closeModal(){$('#modal').classList.add('hidden');$('#sheet').onclick=null;}
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal();});
@@ -962,7 +1252,7 @@ document.addEventListener('keydown',e=>{
 /* ================= Iconos estáticos ================= */
 $('#back').innerHTML=ic('back');$('#undo').innerHTML=ic('undo');$('#redo').innerHTML=ic('redo');$('#more').innerHTML=ic('more');
 $('#prevPg').innerHTML=ic('up');$('#nextPg').innerHTML=ic('down');$('#addPg').innerHTML=ic('plus')+'Página';
-$('#icSearch').innerHTML=ic('search');$('#icPlus').innerHTML=ic('plus');
+$('#icSearch').innerHTML=ic('search');$('#icPlus').innerHTML=ic('plus');$('#icIO').innerHTML=ic('upload');
 
 /* ================= Arranque ================= */
 (async()=>{
